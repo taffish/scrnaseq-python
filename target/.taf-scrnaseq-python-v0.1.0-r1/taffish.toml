@@ -1,0 +1,48 @@
+[package]
+name = "scrnaseq-python"
+kind = "tool"
+version = "0.1.0"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/scrnaseq-python"
+
+[meta]
+domain = "bio"
+categories = ["single-cell", "scRNA-seq", "Python", "AnnData", "workflow-helper"]
+keywords = ["scrnaseq-python", "single-cell", "scRNA-seq", "Scanpy", "AnnData", "h5ad", "10x", "QC", "UMAP", "Leiden", "markers"]
+description = "TAFFISH first-party Python helper runtime for matrix-level scRNA-seq import, QC, filtering, Scanpy analysis, marker ranking, candidate annotation, tables, plots, and h5ad handoff."
+
+[command]
+name = "taf-scrnaseq-python"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/scrnaseq-python:0.1.0-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64,linux/arm64"
+
+[upstream]
+name = "TAFFISH scrnaseq-python runtime"
+type = "first-party"
+repo = "taffish/scrnaseq-python"
+homepage = "https://github.com/taffish/scrnaseq-python"
+version = "0.1.0"
+license = "Apache-2.0"
+description = "TAFFISH-maintained matrix-level scRNA-seq helper runtime built on the Scanpy and AnnData Python ecosystem."
+components = "scrnaseq-python 0.1.0; Scanpy 1.12.1; AnnData; NumPy; SciPy; pandas; h5py; matplotlib; seaborn; scikit-learn; statsmodels; numba; networkx; pynndescent; UMAP; igraph; leidenalg; scikit-misc"
+citation = "Wolf, Angerer, and Theis. SCANPY: large-scale single-cell gene expression data analysis. Genome Biology 19, 15 (2018)."
+doi = "10.1186/s13059-017-1382-0"
+pmid = "29409532"
+watch = "manual"
+
+[smoke]
+backend = "docker"
+timeout = 600
+exist = ["python", "python3", "scanpy", "scrnaseq-python-import", "scrnaseq-python-qc", "scrnaseq-python-filter", "scrnaseq-python-analysis", "scrnaseq-python-marker", "scrnaseq-python-annotate", "scrnaseq-python-summarize", "scrnaseq-python-versions"]
+test = ["scrnaseq-python-versions --tsv | grep -F 'scrnaseq-python' | grep -F '0.1.0' >/dev/null && scrnaseq-python-versions --tsv | grep -F 'scanpy' | grep -F '1.12.1' >/dev/null && python -c 'import scanpy, anndata, numpy, pandas, scipy, matplotlib, seaborn, sklearn, statsmodels, numba, networkx, pynndescent, umap, igraph, leidenalg; from skmisc.loess import loess; print(\"ok\")' | grep -Fx ok >/dev/null && scrnaseq-python-import --help | grep -F 'Import 10x matrix' >/dev/null && scrnaseq-python-analysis --help | grep -F 'Leiden' >/dev/null", "tmp=/tmp/taf-scrnaseq-python-h5ad-$$; rm -rf \"$tmp\"; mkdir -p \"$tmp\"; cd \"$tmp\"; python -c 'import anndata as ad, numpy as np, pandas as pd; X=np.array([[1,0,3],[0,2,1],[4,0,0]], dtype=\"float32\"); obs=pd.DataFrame(index=[\"cell1\",\"cell2\",\"cell3\"]); var=pd.DataFrame(index=[\"GeneA\",\"GeneB\",\"MT-GeneC\"]); ad.AnnData(X=X, obs=obs, var=var).write_h5ad(\"tiny.h5ad\")' && scrnaseq-python-import --h5ad tiny.h5ad --sample-id tiny --outdir out && test -s out/adata.raw.h5ad && test -s out/input_summary.tsv && grep -F 'h5ad' out/input_summary.tsv >/dev/null && scrnaseq-python-summarize --h5ad out/adata.raw.h5ad --outdir summary && test -s summary/h5ad_summary.tsv && rm -rf \"$tmp\"", "tmp=/tmp/taf-scrnaseq-python-workflow-$$; rm -rf \"$tmp\"; mkdir -p \"$tmp\"; python /opt/scrnaseq-python/share/testdata/scrnaseq_python_smoke.py \"$tmp/out\" && test -s \"$tmp/out/import/adata.raw.h5ad\" && test -s \"$tmp/out/qc/plots/qc_violin.png\" && test -s \"$tmp/out/filter/adata.filtered.h5ad\" && test -s \"$tmp/out/analysis/tables/clusters.tsv\" && test -s \"$tmp/out/analysis/plots/umap_by_cluster.png\" && test -s \"$tmp/out/marker/markers/cluster_markers.tsv\" && test -s \"$tmp/out/annotation/annotation/cluster_annotation.tsv\" && test -s \"$tmp/out/summary/h5ad_summary.tsv\" && rm -rf \"$tmp\""]
