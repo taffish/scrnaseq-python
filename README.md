@@ -1,29 +1,43 @@
-# scrnaseq-python
+# Single-cell RNA-seq in Python
 
-`taf-scrnaseq-python` is a TAFFISH first-party Python runtime and helper toolkit
-for matrix-level single-cell RNA-seq workflows. It is designed for downstream
-`scrnaseq-*` flows that need stable AnnData `h5ad` handoff files, reviewable QC
-tables, filtering records, Scanpy analysis outputs, marker summaries, candidate
-annotations, and static plots.
+Import single-cell RNA-seq matrices into AnnData and use separate Python tools for quality control, filtering and analysis.
 
-It is not a one-command black-box scRNA-seq workflow. The flow layer remains
-responsible for project directories, step logs, provenance, report assembly, and
-review checkpoints. This tool provides reusable, versioned helper commands.
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-## Package Identity
+**TAFFISH Tool** · `scrnaseq-python` · `0.1.0-r1` · [TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-python/0.1.0-r1/)
 
-- name: `scrnaseq-python`
-- command: `taf-scrnaseq-python`
-- kind: `tool`
-- TAFFISH version: `0.1.0-r1`
-- container image: `ghcr.io/taffish/scrnaseq-python:0.1.0-r1`
-- default command: `python`
-- upstream type: TAFFISH first-party runtime
-- base runtime: `ghcr.io/taffish/scanpy:1.12.1-r1`
-- package/helper license: Apache-2.0
-- Scanpy upstream license: BSD-3-Clause
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-## Included Runtime
+## Installation
+
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
+
+```sh
+taf update
+taf install scrnaseq-python 0.1.0-r1
+```
+
+## Quick Start
+
+Place `matrix.mtx.gz`, `barcodes.tsv.gz` and `features.tsv.gz` or `genes.tsv.gz` in `filtered_feature_bc_matrix/`. Provide `cells.tsv` with a matching `cell_barcode` column and use a fresh, writable `import-results/` directory.
+
+```sh
+taf-scrnaseq-python-v0.1.0-r1 scrnaseq-python-import \
+  --matrix-dir filtered_feature_bc_matrix \
+  --metadata cells.tsv \
+  --sample-id sample1 \
+  --outdir import-results
+```
+
+Check `import-results/input_summary.tsv` and `import-results/cell_metadata.tsv`. The imported AnnData object is `import-results/adata.raw.h5ad`.
+
+## Usage
+
+Use `scrnaseq-python-import` to load the matrix and `scrnaseq-python-qc` to review cell and feature metrics before choosing filters.
+
+### Included Runtime
 
 The image extends `taf-scanpy` and therefore includes Python 3.12, Scanpy
 1.12.1, AnnData, NumPy, SciPy, pandas, h5py, matplotlib, seaborn,
@@ -50,7 +64,7 @@ reference/model-driven annotation, deep generative modeling, or legacy
 clustering. They should be added later only when a flow explicitly needs that
 method and the resource, model, license, and smoke boundaries are clear.
 
-## Helper Commands
+### Helper Commands
 
 Because `command_mode = true`, call helper commands explicitly:
 
@@ -71,41 +85,7 @@ runtime:
 taf-scrnaseq-python python analysis.py
 ```
 
-## Supported Inputs
-
-`scrnaseq-python-import` supports:
-
-- 10x matrix directory containing `matrix.mtx.gz`, `features.tsv.gz` or
-  `genes.tsv.gz`, and `barcodes.tsv.gz`
-- 10x HDF5 feature-barcode matrix
-- existing AnnData `.h5ad`
-- optional cell metadata TSV with a `cell_barcode`, `barcode`, `cell`, or
-  `cell_id` column
-
-Example:
-
-```sh
-taf-scrnaseq-python scrnaseq-python-import \
-  --matrix-dir filtered_feature_bc_matrix \
-  --metadata cells.tsv \
-  --sample-id sample1 \
-  --outdir import-results
-```
-
-Main outputs:
-
-```text
-import-results/
-  adata.raw.h5ad
-  input_summary.tsv
-  cell_metadata.tsv
-  feature_metadata.tsv
-  matrix_qc_probe.tsv
-  versions.tsv
-  run.manifest.json
-```
-
-## QC
+### QC
 
 `scrnaseq-python-qc` calculates per-cell and per-feature QC metrics and writes
 review plots plus suggested thresholds. Suggested thresholds are advisory only;
@@ -139,7 +119,7 @@ qc-results/
     sample_qc_summary.pdf
 ```
 
-## Filtering
+### Filtering
 
 Filtering requires explicit thresholds either as CLI options or a config TSV.
 This is intentional: QC threshold selection is a review point in scRNA-seq.
@@ -169,7 +149,7 @@ filter-results/
   plots/filter_before_after.pdf
 ```
 
-## Analysis
+### Analysis
 
 `scrnaseq-python-analysis` runs a conservative Scanpy-style analysis route:
 highly variable genes, normalize total, log1p, scale, PCA, neighbors, UMAP, and
@@ -209,7 +189,7 @@ analysis-results/
 
 Leiden is the supported r1 clustering method. Louvain is not included in r1.
 
-## Markers
+### Markers
 
 `scrnaseq-python-marker` ranks markers per cluster and writes a flow-facing TSV
 with stable column names:
@@ -242,7 +222,7 @@ marker-results/
 cluster	gene	score	log2fc	pvalue	padj	pct_cluster	pct_rest	rank
 ```
 
-## Candidate Annotation
+### Candidate Annotation
 
 `scrnaseq-python-annotate` provides only basic candidate annotation support. It
 can use a user-supplied marker database or a manual cluster label table.
@@ -292,7 +272,87 @@ annotation-results/
 Unless users provide a curated label table, annotation status is `candidate` or
 `unknown`. The tool does not claim final manual cell type curation.
 
-## Boundaries
+### TAFFISH help
+
+```sh
+taf-scrnaseq-python-v0.1.0-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/scrnaseq-python/0.1.0-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Supported Inputs
+
+`scrnaseq-python-import` supports:
+
+- 10x matrix directory containing `matrix.mtx.gz`, `features.tsv.gz` or
+  `genes.tsv.gz`, and `barcodes.tsv.gz`
+- 10x HDF5 feature-barcode matrix
+- existing AnnData `.h5ad`
+- optional cell metadata TSV with a `cell_barcode`, `barcode`, `cell`, or
+  `cell_id` column
+
+Example:
+
+```sh
+taf-scrnaseq-python scrnaseq-python-import \
+  --matrix-dir filtered_feature_bc_matrix \
+  --metadata cells.tsv \
+  --sample-id sample1 \
+  --outdir import-results
+```
+
+Main outputs:
+
+```text
+import-results/
+  adata.raw.h5ad
+  input_summary.tsv
+  cell_metadata.tsv
+  feature_metadata.tsv
+  matrix_qc_probe.tsv
+  versions.tsv
+  run.manifest.json
+```
+
+## Technical Details
+
+Release: [v0.1.0-r1](https://github.com/taffish/scrnaseq-python/tree/v0.1.0-r1) · [Package manifest](https://github.com/taffish/scrnaseq-python/blob/8587b40d8f95919199db54fe70e562f47be1d5ac/taffish.toml) · Image: `ghcr.io/taffish/scrnaseq-python:0.1.0-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`taf-scrnaseq-python` is a TAFFISH first-party Python runtime and helper toolkit
+for matrix-level single-cell RNA-seq workflows. It is designed for downstream
+`scrnaseq-*` flows that need stable AnnData `h5ad` handoff files, reviewable QC
+tables, filtering records, Scanpy analysis outputs, marker summaries, candidate
+annotations, and static plots.
+
+It is not a one-command black-box scRNA-seq workflow. The flow layer remains
+responsible for project directories, step logs, provenance, report assembly, and
+review checkpoints. This tool provides reusable, versioned helper commands.
+
+</details>
+
+<details>
+<summary>Package Identity</summary>
+
+- name: `scrnaseq-python`
+- command: `taf-scrnaseq-python`
+- kind: `tool`
+- TAFFISH version: `0.1.0-r1`
+- container image: `ghcr.io/taffish/scrnaseq-python:0.1.0-r1`
+- default command: `python`
+- upstream type: TAFFISH first-party runtime
+- base runtime: `ghcr.io/taffish/scanpy:1.12.1-r1`
+- package/helper license: Apache-2.0
+- Scanpy upstream license: BSD-3-Clause
+
+</details>
+
+<details>
+<summary>Boundaries</summary>
 
 r1 deliberately does not perform FASTQ-to-matrix quantification, Cell Ranger
 wrapping, genome reference/index building, doublet detection, batch integration,
@@ -304,7 +364,10 @@ Use future dedicated apps or flows for CellTypist, SingleR, Scrublet,
 Harmony/BBKNN/Scanorama, scVI/scvi-tools, FASTQ quantification, and reference
 preparation.
 
-## Smoke Coverage
+</details>
+
+<details>
+<summary>Smoke Coverage</summary>
 
 Smoke tests check:
 
@@ -319,9 +382,21 @@ Each smoke test creates its own `/tmp/taf-scrnaseq-python-*` workspace and does
 not require network access, reference data, atlas files, marker databases, or
 models.
 
-## Citation
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: Apache-2.0.
+
+### Citation
 
 For the Scanpy analysis runtime, cite:
 
 Wolf FA, Angerer P, Theis FJ. SCANPY: large-scale single-cell gene expression
 data analysis. Genome Biology 19, 15 (2018). DOI: 10.1186/s13059-017-1382-0.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
